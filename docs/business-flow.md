@@ -169,7 +169,7 @@ Sumber-sumber berikut merupakan **alternatif strategi data**, bukan kewajiban ya
 
 **Alur:** lokasi + kategori → daftar kandidat usaha → identifikasi website/kanal resmi → cek kecocokan → kumpulkan kontak resmi yang boleh digunakan → saran pesan.
 
-**Catatan keputusan:** kasus ini cocok untuk menjelaskan fleksibilitas produk, tetapi **tidak sejalan dengan fokus demo utama B2B korporasi**. Jika memakai Places API, bisnis harus mempertimbangkan batas penyimpanan, atribusi, dan penggunaan data menurut kebijakan Google. 
+**Catatan keputusan:** kasus ini cocok untuk menjelaskan fleksibilitas produk, tetapi **tidak sejalan dengan fokus demo utama B2B korporasi**. Jika memakai Places API, bisnis harus mempertimbangkan batas penyimpanan, atribusi, dan penggunaan data menurut kebijakan Google. Jangan mengasumsikan scraping serta penyimpanan data Maps dalam jumlah besar selalu diperbolehkan.
 
 ### 5.3 Case C — PDF pemerintah sebagai kumpulan kandidat
 
@@ -184,12 +184,14 @@ Sumber-sumber berikut merupakan **alternatif strategi data**, bukan kewajiban ya
 5. Nama perusahaan yang terpilih diteliti kembali melalui sumber terkini untuk mencari website, kontak, dan validasi keberadaan.
 6. Hasil masuk ke Campaign dengan label sumber PDF dan tingkat keyakinan.
 
+**Catatan penting:** PDF **bukan jaminan informasi kontak atau kondisi perusahaan masih aktual**. Data PDF menjadi *seed list*, bukan satu-satunya dasar untuk mengirim pesan.
+
 ### 5.4 Pemilihan sumber secara otomatis
 
 **Aturan pemilihan sumber:**
 
 - Jika ICP mengarah ke perusahaan korporasi/manufaktur → **semantic web search lebih dulu**.
-- Jika ICP mengarah ke bisnis lokal berbasis tempat → **place discovery atau scrapping googlemaps dapat dipertimbangkan**.
+- Jika ICP mengarah ke bisnis lokal berbasis tempat → **place discovery dapat dipertimbangkan**, dengan pengecekan lisensi/kebijakan sumber.
 - Jika terdapat daftar/dokumen perusahaan terkurasi → **PDF/dataset dapat menjadi sumber kandidat**, lalu dilengkapi dengan riset web.
 - Jika sumber pertama tidak cukup → sistem dapat menyarankan perluasan kueri atau sumber kedua, **tanpa otomatis mencampur data dengan asal-usul yang tidak jelas**.
 
@@ -223,15 +225,23 @@ Pertanyaan bisnisnya bukan “agent mana yang paling canggih?”, melainkan **me
 | **B. Agentic web research** dengan **Hermes Agent** atau **OpenClaw** | Agent memutuskan tindakan browser dan sumber berikutnya sesuai konteks | Lebih fleksibel menghadapi website yang berbeda-beda dan riset mendalam | Lebih sulit diprediksi durasi/biaya, potensi kesalahan navigasi, butuh kontrol akses dan guardrail | **Fallback pada situs sulit / riset terbatas** |
 | **C. Hybrid** | Workflow terstruktur untuk mayoritas lead; agent dipanggil hanya jika ada kebutuhan khusus atau data kurang | Menjaga konsistensi sekaligus fleksibel | Perlu aturan jelas kapan agent dipakai | **Rekomendasi desain NexLeads** |
 
-### 7.1 Peran Hermes Agent dan OpenClaw
+### 7.1 Opsi Tools AI untuk Ekstraksi Data
 
-Hermes Agent dan OpenClaw adalah contoh **kerangka/lingkungan agen** yang dapat mendukung pencarian, navigasi browser, dan interaksi halaman. Keduanya **bukan search engine, bukan database prospek, dan bukan model AI itu sendiri**.
+NexLeads dapat menggunakan beberapa tools untuk mengambil dan mengolah informasi perusahaan dari website maupun dokumen. Pemilihannya disesuaikan dengan karakteristik sumber data, mulai dari website sederhana hingga halaman interaktif dan PDF.
 
-- **Hermes Agent:** relevan untuk eksperimen agen yang menggunakan tool web/browser dan riset bertahap.
-- **OpenClaw:** relevan untuk eksperimen agen dengan browser terkelola, tools, dan orkestrasi tindakan.
-- **Browser automation biasa** (misalnya browser script/tool yang dibatasi) tetap dapat digunakan tanpa membangun keseluruhan riset di atas framework agent.
+| Tools | Fungsi untuk NexLeads | Contoh penggunaan |
+| --- | --- | --- |
+| **Firecrawl** | Mengambil konten website dan mengekstraksi informasi menjadi teks atau data terstruktur. | Mengambil profil bisnis, produk/layanan, alamat, serta informasi kontak dari website perusahaan. |
+| **Crawl4AI** | Melakukan crawling dan ekstraksi data website, termasuk dengan bantuan LLM, melalui pendekatan open-source yang dapat dikelola sendiri. | Menelusuri sejumlah halaman perusahaan dan menyusun hasilnya menjadi data profil serta kontak yang konsisten. |
+| **Browser Use** | Memanfaatkan AI untuk menavigasi dan berinteraksi dengan halaman web secara kontekstual. | Membuka menu *About Us*, *Our Team*, atau *Contact* pada website dinamis untuk mencari informasi yang tersebar. |
+| **Hermes Agent** | Menggabungkan web search, ekstraksi halaman, dan navigasi browser dalam proses riset bertahap. | Meneliti perusahaan dari beberapa sumber publik ketika informasi pada website utamanya belum cukup. |
+| **OpenClaw** | Menjalankan interaksi browser berbantuan agent untuk menelusuri situs yang memerlukan beberapa langkah navigasi. | Menavigasi halaman direktori atau website perusahaan yang informasinya tidak dapat diambil dari satu halaman saja. |
+| **Playwright + DeepSeek** | Mengotomatiskan pengambilan konten halaman dengan alur yang ditentukan, lalu menggunakan AI untuk memahami dan menstrukturkan hasilnya. | Mengambil data dari halaman dengan pola berulang, kemudian mengidentifikasi nama perusahaan, bidang usaha, dan kontak. |
+| **Docling** | Mengekstraksi teks, tabel, dan informasi dari PDF, termasuk dokumen hasil pemindaian dengan dukungan OCR. | Mengubah PDF daftar industri dari pemerintah menjadi daftar kandidat perusahaan yang dapat dicari secara semantik. |
 
-**Rekomendasi:** jangan menjadikan satu framework agent sebagai fondasi wajib seluruh sistem sampai hasil pilot menunjukkan keunggulannya. Uji pada sejumlah website sulit dan bandingkan dengan pendekatan terstruktur.
+**Contoh penerapan pada NexLeads:** sistem menemukan website perusahaan melalui semantic search, menggunakan Firecrawl atau Crawl4AI untuk mengambil profil dan halaman kontak, lalu DeepSeek menyusun informasi ke dalam data perusahaan yang terstruktur. Jika halaman sulit dinavigasi, sistem dapat memakai Browser Use, Hermes Agent, atau OpenClaw. Untuk sumber PDF pemerintah, sistem dapat menggunakan Docling sebelum melakukan pencarian semantik pada hasil ekstraksi.
+
+Informasi yang diambil meliputi **nama perusahaan, sektor industri, lokasi, website resmi, produk atau layanan, nama dan jabatan pemilik kontak (jika tersedia), email/nomor bisnis yang dipublikasikan, serta tautan sumber**. Hasil ekstraksi perlu diperiksa relevansi dan kejelasan sumbernya sebelum dipakai untuk rekomendasi reachout.
 
 ### 7.2 Rekomendasi model: DeepSeek
 
@@ -473,6 +483,10 @@ Berikut dokumentasi resmi yang relevan untuk mengevaluasi pilihan. Ketersediaan 
 
 - [Hermes Agent — Tools & Toolsets](https://hermes-agent.nousresearch.com/docs/user-guide/features/tools/): kemampuan web search, ekstraksi, dan browser automation pada agent.
 - [OpenClaw — Browser](https://docs.openclaw.ai/tools/browser): browser terkelola dan otomasi browser dalam ekosistem OpenClaw.
+- [Firecrawl — Extract](https://docs.firecrawl.dev/features/extract): ekstraksi data terstruktur dari halaman website.
+- [Crawl4AI — Documentation](https://docs.crawl4ai.com/): web crawling dan ekstraksi konten untuk sistem AI.
+- [Browser Use — Documentation](https://docs.browser-use.com/): navigasi dan otomasi browser berbantuan AI.
+- [Docling — Supported Formats](https://docling.org/formats/): ekstraksi konten PDF, tabel, dan OCR.
 - [DeepSeek — API Documentation](https://api-docs.deepseek.com/): dokumentasi API kandidat model utama.
 - [Google Maps Platform — Places API Policies](https://developers.google.com/maps/documentation/places/web-service/policies): pembatasan penggunaan, penyimpanan, dan atribusi konten Places API.
 - [WhatsApp Business — Kebijakan Bisnis](https://business.whatsapp.com/policy/preview?lang=id_ID): syarat pengiriman, template, jendela layanan pelanggan, serta tanggung jawab persetujuan dan data.
