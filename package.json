@@ -1,0 +1,17 @@
+{
+  "name": "nexleads",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "preview": "pnpm --filter web preview",
+    "test:unit": "pnpm --filter web test:unit",
+    "test:e2e": "playwright test tests/e2e/modules",
+    "test:master": "playwright test tests/e2e/master-journey.spec.ts",
+    "test": "pnpm test:unit && pnpm test:master"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.0"
+  }
+}

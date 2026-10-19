@@ -1,0 +1,73 @@
+# ==============================================================================
+# NexLeads — Git Ignore Rules
+# ==============================================================================
+
+# 1. Agent & Assistant Temporary Artifacts
+.agents/logs/
+.agents/scratch/
+.agents/tmp/
+.agents/**/scratch/
+.system_generated/
+scratch/
+.tempmediaStorage/
+
+# 2. Dependencies & Package Managers
+node_modules/
+.pnpm-store/
+.npm
+.yarn
+
+# 3. Production Builds & Compiled Outputs
+dist/
+dist-ssr/
+build/
+out/
+*.tsbuildinfo
+.vite/
+.turbo/
+
+# 4. Testing & Playwright / Vitest Artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.vitest/
+.vitest-cache/
+coverage/
+
+# 5. Environment Variables & Secret Credentials
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+!.env.example
+
+# 6. Runtime Logs & Debug Dumps
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# 7. OS & Editor Metadata
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*~

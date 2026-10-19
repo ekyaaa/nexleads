@@ -1,0 +1,46 @@
+:root {
+  /* Venturo Brand Primary Colors */
+  --brand-primary: #009BAD;
+  --brand-primary-hover: #007B8A;
+  --brand-primary-active: #00636F;
+  --brand-primary-soft: #E0F4F6;
+  --brand-primary-glow: rgba(0, 155, 173, 0.35);
+
+  /* Venturo Secondary & Accent Colors */
+  --brand-secondary: #A4D977;
+  --brand-secondary-soft: #EBF8E3;
+  --brand-mint: #79CDA6;
+
+  /* Framing & Surface Colors */
+  --outer-frame-bg: #0A0B0E;
+  --outer-frame-surface: #14171E;
+  --canvas-bg: #FFFFFF;
+  --card-dark-bg: #1B1E26;
+  --card-dark-surface: #222731;
+
+  /* Neutral Text & Strokes */
+  --text-dark-primary: #121417;
+  --text-dark-secondary: #5E6470;
+  --text-dark-muted: #8F95A3;
+
+  --text-light-primary: #FFFFFF;
+  --text-light-secondary: #9FA6B3;
+  --text-light-muted: #6C7280;
+
+  --border-light: rgba(0, 0, 0, 0.08);
+  --border-dark: rgba(255, 255, 255, 0.1);
+
+  /* Semantic Feedback */
+  --status-success: #10B981;
+  --status-danger: #EF4444;
+  --status-warning: #F59E0B;
+  --status-info: #009BAD;
+}
+
+/* Background outer frame with subtle sleek geometric atmosphere */
+.bg-outer-dark {
+  background-color: #0A0B0E;
+  background-image: 
+    radial-gradient(at 100% 0%, rgba(0, 155, 173, 0.08) 0px, transparent 40%),
+    radial-gradient(at 0% 100%, rgba(20, 24, 32, 0.9) 0px, transparent 50%);
+}

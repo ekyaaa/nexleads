@@ -1,0 +1,17 @@
+{
+  "name": "api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test:unit": "vitest run",
+    "test:master": "vitest run tests/master-api.spec.ts",
+    "test": "pnpm test:unit && pnpm test:master"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.4",
+    "zod": "^4.6.7"
+  }
+}
