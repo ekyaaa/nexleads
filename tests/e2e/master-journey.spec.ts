@@ -1,128 +1,85 @@
 import { test, expect } from './fixtures/test-base'
 
-test.describe('Master Test Suite: Critical End-to-End User Journey', () => {
-  test('executes full 10-step connected NexLeads workflow: Campaign -> ICP -> Discovery -> Intel -> Contacts -> Outreach Gating -> Simulation -> Inbox -> Suppression', async ({
+test.describe('Master Test Suite: End-to-End 5-Page NexLeads Workflow', () => {
+  test('executes full workflow: Dashboard -> Settings -> Optional Products -> Campaign (Stage 1 -> Stage 2 + Company Modal -> Stage 3) -> Sales Inbox -> Dashboard', async ({
     page,
   }) => {
-    // -------------------------------------------------------------
-    // STEP 1: Land on Sales Overview Dashboard
-    // -------------------------------------------------------------
+    const consoleErrors: string[] = []
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text())
+    })
+    page.on('pageerror', (err) => {
+      consoleErrors.push(err.message)
+    })
+
+    // 1. Dashboard Overview
     await page.goto('/')
     await expect(page).toHaveTitle(/NexLeads/i)
     await expect(
-      page.getByRole('heading', { name: 'Executive Campaign Dashboard' })
-    ).toBeVisible()
-    await expect(page.getByText('Verification Rate')).toBeVisible()
-
-    // -------------------------------------------------------------
-    // STEP 2: Navigate to Campaign Builder & Approve ICP
-    // -------------------------------------------------------------
-    await page.getByRole('button', { name: 'Campaign Builder' }).click()
-    await expect(page).toHaveURL(/.*(\/campaigns\/cikarang-precision|\/campaign)/)
-    await expect(
-      page.getByRole('heading', { name: 'Campaign Builder & ICP Definition' })
+      page.getByRole('heading', { name: 'Dashboard Pipeline & Workflow' })
     ).toBeVisible()
 
-    // Trigger AI ICP Suggestion
-    const suggestBtn = page.getByRole('button', { name: /Suggest ICP/ })
-    await suggestBtn.click()
-    await expect(page.getByText('Rekomendasi Kriteria ICP (AI)')).toBeVisible()
+    // 2. Settings: configure LLM API Key
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await expect(page).toHaveURL(/.*\/settings/)
+    await page
+      .locator('section[aria-labelledby="settings-llm-heading"] input[autocomplete="off"]')
+      .fill('sk-master-test-12345678')
+    await page.getByRole('button', { name: 'Simpan Pengaturan' }).click()
+    await expect(page.getByText('LLM: Siap')).toBeVisible()
 
-    // View Worker Activity and continue to Explorer
-    const workerBtn = page.getByRole('button', {
-      name: 'Lihat Aktivitas Worker',
-    })
-    await workerBtn.click()
-
-    // -------------------------------------------------------------
-    // STEP 3: Lead Explorer & Discovery
-    // -------------------------------------------------------------
-    await expect(page).toHaveURL(/.*\/leads/)
-    await expect(
-      page.getByRole('heading', { name: 'Lead Explorer — Target Manufaktur' })
-    ).toBeVisible()
-
-    // Run Demo Discovery
-    const runDiscoveryBtn = page.getByRole('button', { name: /Run Demo Discovery/ })
-    await runDiscoveryBtn.click()
-    await expect(page.getByRole('status')).toContainText('Discovery simulasi berhasil')
-
-    // -------------------------------------------------------------
-    // STEP 4: Inspect Company Intelligence & Shortlist
-    // -------------------------------------------------------------
-    // Click on target company: PT Cikarang Presisi Komponen
-    await page.getByText('PT Cikarang Presisi Komponen').first().click()
-    await expect(
-      page.getByRole('heading', { name: 'PT Cikarang Presisi Komponen' })
-    ).toBeVisible()
-
-    // Verify 4 distinct semantic concepts
-    await expect(page.getByText('1. ICP Fit Score')).toBeVisible()
-    await expect(page.getByText('2. Data Confidence')).toBeVisible()
-    await expect(page.getByText('3. Contact Readiness')).toBeVisible()
-    await expect(page.getByText('4. Channel Eligibility')).toBeVisible()
-
-    // Verify scoring breakdown and evidence provenance
-    await expect(page.getByText('Why this company?')).toBeVisible()
-    await expect(page.getByText('Bukti & Sumber Observasi')).toBeVisible()
-
-    // -------------------------------------------------------------
-    // STEP 5: Decision Maker Contacts on Company Dossier
-    // -------------------------------------------------------------
-    await expect(page.getByText('Daftar Kontak Decision Maker')).toBeVisible()
-
-    // Verify Bambang Sudiro (Plant Manager) is WA Eligible
-    await expect(page.getByText('Bambang Sudiro').first()).toBeVisible()
-    await expect(page.getByText('WA Eligible').first()).toBeVisible()
-
-    // -------------------------------------------------------------
-    // STEP 6: Outreach Studio & WhatsApp Preview
-    // -------------------------------------------------------------
-    const prepareOutreachBtn = page.getByRole('button', { name: /Prepare Outreach/ }).first()
-    await prepareOutreachBtn.click()
-    await expect(page).toHaveURL(/.*\/outreach/)
-    await expect(
-      page.getByRole('heading', { name: 'Outreach Studio & Approval Gating' })
-    ).toBeVisible()
-
-    // Verify WhatsApp mock preview
-    await expect(page.getByText('WhatsApp Preview Mock')).toBeVisible()
-    await expect(page.getByText('Checklist Kesiapan Pengiriman')).toBeVisible()
-
-    // -------------------------------------------------------------
-    // STEP 7 & 8: Human Approval & Simulated Send
-    // -------------------------------------------------------------
-    const simulateSendBtn = page.getByRole('button', { name: /Simulate Send/ })
-    await expect(simulateSendBtn).toBeEnabled()
-    await simulateSendBtn.click()
-
-    // -------------------------------------------------------------
-    // STEP 9: Executive Campaign Dashboard Verification
-    // -------------------------------------------------------------
-    await page.getByRole('button', { name: 'Overview', exact: true }).click()
-    await expect(
-      page.getByRole('heading', { name: 'Executive Campaign Dashboard' })
-    ).toBeVisible()
-    await expect(page.getByText('Verification Rate')).toBeVisible()
-    await expect(page.getByText('ICP Qualification Rate')).toBeVisible()
-    await expect(page.getByText('Sebaran Geografis Kawasan Industri')).toBeVisible()
-    await expect(page.getByText('Tugas Tindak Lanjut (Follow-Up Tasks)')).toBeVisible()
-
-    // -------------------------------------------------------------
-    // STEP 10: Task Status Toggle & Local Persistence
-    // -------------------------------------------------------------
-    const taskItem = page.getByText(/Kirimkan calendar invite/).first()
-    await expect(taskItem).toBeVisible()
-    await taskItem.click()
-    await expect(page.getByRole('status')).toContainText('Status tugas berhasil diperbarui')
-
-    // -------------------------------------------------------------
-    // STEP 11: Refresh Page & Verify Local Persistence
-    // -------------------------------------------------------------
+    // 3. Optional Products: create one product preset
+    await page.getByRole('button', { name: 'Products', exact: true }).click()
+    await expect(page).toHaveURL(/.*\/products/)
+    await page.evaluate(() => window.localStorage.setItem('nexleads_products_v1', '[]'))
     await page.reload()
+    await page.getByRole('button', { name: 'Tambah Produk Pertama' }).click()
+    const productDialog = page.getByRole('dialog')
+    await productDialog.getByLabel(/Nama Produk/i).fill('NexFlow Vibration Sensor')
+    await productDialog
+      .getByLabel(/Deskripsi Produk/i)
+      .fill('Sensor getaran industri untuk predictive maintenance mesin produksi.')
+    await productDialog.getByRole('button', { name: 'Simpan Produk' }).click()
+    await expect(productDialog).not.toBeVisible()
+
+    // 4. Campaign Builder Stage 1 -> Stage 2 -> Company Modal -> Stage 3
+    await page.getByRole('button', { name: 'Campaign Builder', exact: true }).click()
+    await expect(page).toHaveURL(/.*\/campaign/)
+    await page.getByRole('button', { name: 'Buka Prospek' }).first().click()
     await expect(
-      page.getByRole('heading', { name: 'Executive Campaign Dashboard' })
+      page.getByText('Stage 2 • Lead Explorer & Qualified Prospects')
     ).toBeVisible()
-    await expect(page.getByText('Sebaran Geografis Kawasan Industri')).toBeVisible()
+
+    await page.getByRole('button', { name: /PT Cikarang Presisi Komponen/ }).click()
+    const companyDialog = page.getByRole('dialog')
+    await expect(companyDialog).toBeVisible()
+    await companyDialog.getByRole('button', { name: 'Lanjut ke Outreach Studio' }).click()
+    await expect(
+      page.getByText('Stage 3 • Outreach Studio & Message Automation')
+    ).toBeVisible()
+
+    // Approve and simulate send in Stage 3
+    await page.getByRole('button', { name: 'Setujui Draf Ini' }).click()
+    await page.getByRole('button', { name: 'Simulasi Kirim' }).click()
+
+    // 5. Sales Inbox
+    await page.getByRole('button', { name: 'Sales Inbox' }).first().click()
+    await expect(page).toHaveURL(/.*\/inbox/)
+    await expect(
+      page.getByRole('heading', { name: 'Sales Inbox & Percakapan Leads' })
+    ).toBeVisible()
+
+    // 6. Back to Dashboard: verify bento dashboard displays updated reply & inbox metrics
+    await page.getByRole('button', { name: 'Overview', exact: true }).click()
+    await expect(page).toHaveURL(/.*\/dashboard/)
+    await expect(page.getByText('Qualified Company Rate')).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Balasan Masuk di Sales Inbox' })
+    ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: 'Daftar Tindak Lanjut' })
+    ).toBeVisible()
+
+    expect(consoleErrors).toEqual([])
   })
 })

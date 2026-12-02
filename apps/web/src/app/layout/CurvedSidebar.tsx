@@ -1,9 +1,8 @@
 import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react'
 import {
   LayoutGrid,
+  Package,
   Sliders,
-  Building2,
-  Send,
   Settings,
   LogOut,
   PanelLeftClose,
@@ -29,17 +28,10 @@ export const CurvedSidebar: React.FC<CurvedSidebarProps> = ({
   activeNavId,
   onSelectNav,
 }) => {
-  const isCompanyDetail = activeNavId === 'company'
-
   const topNavItems: NavItem[] = [
     { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
+    { id: 'products', label: 'Products', icon: Package },
     { id: 'campaign', label: 'Campaign Builder', icon: Sliders },
-    {
-      id: 'leads',
-      label: isCompanyDetail ? 'Company Discovery' : 'Lead Explorer',
-      icon: Building2,
-    },
-    { id: 'outreach', label: 'Outreach Studio', icon: Send },
     { id: 'inbox', label: 'Sales Inbox', icon: MessageSquare },
   ]
 
@@ -84,8 +76,7 @@ export const CurvedSidebar: React.FC<CurvedSidebarProps> = ({
   })
 
   const updateIndicator = useCallback(() => {
-    const activeKey = activeNavId === 'company' ? 'leads' : activeNavId
-    const el = itemRefs.current[activeKey]
+    const el = itemRefs.current[activeNavId]
     if (el) {
       setIndicatorStyle({
         top: el.offsetTop,
@@ -106,7 +97,7 @@ export const CurvedSidebar: React.FC<CurvedSidebarProps> = ({
 
   const renderNavItem = (item: NavItem) => {
     const Icon = item.icon
-    const isActive = activeNavId === item.id || (item.id === 'leads' && isCompanyDetail)
+    const isActive = activeNavId === item.id
 
     return (
       <div
@@ -284,7 +275,7 @@ export const CurvedSidebar: React.FC<CurvedSidebarProps> = ({
         <div
           className={clsx(
             'h-[1px] bg-white/10 my-1.5 hidden lg:block transition-all duration-300',
-            (activeNavId === 'inbox' || activeNavId === 'outreach' || activeNavId === 'settings') ? 'opacity-0 pointer-events-none' : 'opacity-100',
+            (activeNavId === 'inbox' || activeNavId === 'settings') ? 'opacity-0 pointer-events-none' : 'opacity-100',
             isOpen ? 'w-[204px] ml-[18px]' : 'w-6 ml-[26px]'
           )}
         />

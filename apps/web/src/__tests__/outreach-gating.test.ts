@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { checkOutreachEligibility } from '../features/outreach'
+import { checkOutreachEligibility } from '../features/campaign'
 
 describe('Domain Rules: Channel Gating & Safety Invariants', () => {
   const validBaseParams = {

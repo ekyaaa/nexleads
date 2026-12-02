@@ -84,6 +84,8 @@ export const INITIAL_CAMPAIGN: Campaign = {
   },
   createdAt: '2026-10-10T08:00:00Z',
   updatedAt: '2026-10-14T03:00:00Z',
+  isCollectingLeads: true,
+  isOutreachActive: true,
 }
 
 export const INITIAL_CAMPAIGNS: Campaign[] = [
@@ -136,6 +138,8 @@ export const INITIAL_CAMPAIGNS: Campaign[] = [
     },
     createdAt: '2026-10-12T10:00:00Z',
     updatedAt: '2026-10-12T10:00:00Z',
+    isCollectingLeads: false,
+    isOutreachActive: false,
   },
   {
     id: 'semarang-automation',
@@ -184,6 +188,8 @@ export const INITIAL_CAMPAIGNS: Campaign[] = [
     },
     createdAt: '2026-10-13T14:00:00Z',
     updatedAt: '2026-10-13T14:00:00Z',
+    isCollectingLeads: false,
+    isOutreachActive: false,
   },
 ]
 

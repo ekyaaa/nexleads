@@ -48,7 +48,7 @@ export const SalesInboxView: React.FC<SalesInboxViewProps> = ({
   }, [activeConv?.messages.length, selectedConvId])
 
   usePageHeader({
-    category: 'Phase 5 & 6 • WhatsApp Sales Prospecting',
+    category: 'Sales Prospecting',
     title: 'Sales Inbox & Percakapan Leads',
     subtitle:
       'Pantau dan respon percakapan WhatsApp dari leads perusahaan target secara langsung.',

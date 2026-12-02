@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import type {
+  Campaign,
   NexLeadsStoreState,
   ProductBrief,
   IcpWeights,
@@ -8,11 +9,21 @@ import type {
   QueueItemStatus,
 } from './demo-store.types'
 import { getInitialNexLeadsState } from './fixtures/manufacturing-cikarang.seed'
-import { recalculateAllCompanyScores } from '@/features/campaign'
-import { checkOutreachEligibility } from '@/features/outreach'
+import {
+  recalculateAllCompanyScores,
+  generateDiscoveredCompanies,
+  clampDiscoveryBatchCount,
+  checkOutreachEligibility,
+} from '@/features/campaign'
 import { applyOptOutSuppression } from '@/features/sales'
 
 const STORAGE_KEY = 'nexleads_demo_store_v1'
+let messageSeq = 0
+
+function createUniqueId(prefix: string): string {
+  messageSeq += 1
+  return `${prefix}-${Date.now()}-${messageSeq}`
+}
 
 export interface NexLeadsContextValue {
   state: NexLeadsStoreState
@@ -21,8 +32,13 @@ export interface NexLeadsContextValue {
   approveIcp: () => void
   switchActiveCampaign: (campaignId: string) => void
   createCampaignDraft: (name?: string) => string
+  deleteCampaign: (campaignId: string) => void
+  updateCampaign: (campaignId: string, updates: Partial<Campaign>) => void
   toggleCampaignRunning: (campaignId: string, shouldRun: boolean) => void
+  toggleCampaignLeadCollection: (campaignId: string, shouldCollect?: boolean) => void
+  toggleCampaignOutreach: (campaignId: string, shouldOutreach?: boolean) => void
   runDemoDiscovery: () => Promise<void>
+  discoverCompaniesForCampaign: (count: number) => Promise<number>
   updateCompanyShortlist: (companyId: string, status: ShortlistStatus) => void
   selectCompany: (companyId: string) => void
   discoverContactsForCompany: (companyId: string) => Promise<void>
@@ -209,18 +225,47 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
   // 3c. Create Campaign Draft
   const createCampaignDraft = useCallback((customName?: string): string => {
     const newId = `campaign-draft-${Date.now()}`
-    const fallbackTemplate = getInitialNexLeadsState().campaign
-    const newCampaign = {
-      ...fallbackTemplate,
+    const nowIso = new Date().toISOString()
+    const newCampaign: Campaign = {
       id: newId,
       name: customName || `Draft Kampanye Baru ${new Date().toLocaleDateString('id-ID')}`,
-      status: 'draft' as const,
+      status: 'draft',
+      isCollectingLeads: false,
+      isOutreachActive: false,
+      productBrief: {
+        name: '',
+        solutionDescription: '',
+        brochureUrl: '',
+        targetRegions: [],
+        targetIndustries: [],
+        preferredSize: '',
+        desiredProspectCount: 10,
+        exclusions: [],
+        channelPreference: 'whatsapp_first',
+        contactTargets: {
+          minWhatsApp: 1,
+          maxWhatsApp: 3,
+          minEmail: 1,
+          maxEmail: 2,
+        },
+      },
       icp: {
-        ...fallbackTemplate.icp,
+        mustHaves: [],
+        preferences: [],
+        negativeFilters: [],
+        targetRoles: [],
+        weights: {
+          industry: 30,
+          productNeed: 30,
+          companySize: 15,
+          location: 10,
+          buyingSignals: 15,
+        },
+        suggestedPainPoints: [],
         isApproved: false,
       },
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     }
 
     setState((prev) => ({
@@ -233,6 +278,46 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     return newId
   }, [])
 
+  // 3c-1. Delete Campaign (CRUD: Delete)
+  const deleteCampaign = useCallback((campaignId: string) => {
+    setState((prev) => {
+      if (prev.campaigns.length <= 1) return prev
+      const remaining = prev.campaigns.filter((c) => c.id !== campaignId)
+      const nextActive =
+        prev.activeCampaignId === campaignId ? remaining[0] : prev.campaign
+      return {
+        ...prev,
+        campaigns: remaining,
+        activeCampaignId: nextActive.id,
+        campaign: nextActive,
+      }
+    })
+  }, [])
+
+  // 3c-2. Update Campaign (CRUD: Update)
+  const updateCampaign = useCallback(
+    (campaignId: string, updates: Partial<Campaign>) => {
+      setState((prev) => {
+        const updatedCampaigns = prev.campaigns.map((c) =>
+          c.id === campaignId
+            ? { ...c, ...updates, updatedAt: new Date().toISOString() }
+            : c
+        )
+        const activeCamp =
+          prev.activeCampaignId === campaignId
+            ? updatedCampaigns.find((c) => c.id === campaignId) || prev.campaign
+            : prev.campaign
+
+        return {
+          ...prev,
+          campaigns: updatedCampaigns,
+          campaign: activeCamp,
+        }
+      })
+    },
+    []
+  )
+
   // 3d. Toggle Campaign Running (Start / Stop)
   const toggleCampaignRunning = useCallback(
     (campaignId: string, shouldRun: boolean) => {
@@ -240,12 +325,86 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
         const nextStatus = shouldRun ? ('running' as const) : ('paused' as const)
         const updatedCampaigns = prev.campaigns.map((c) =>
           c.id === campaignId
-            ? { ...c, status: nextStatus, updatedAt: new Date().toISOString() }
+            ? {
+                ...c,
+                status: nextStatus,
+                isCollectingLeads: shouldRun,
+                isOutreachActive: shouldRun,
+                updatedAt: new Date().toISOString(),
+              }
             : c
         )
         const updatedActive =
           prev.activeCampaignId === campaignId
-            ? { ...prev.campaign, status: nextStatus, updatedAt: new Date().toISOString() }
+            ? {
+                ...prev.campaign,
+                status: nextStatus,
+                isCollectingLeads: shouldRun,
+                isOutreachActive: shouldRun,
+                updatedAt: new Date().toISOString(),
+              }
+            : prev.campaign
+
+        return {
+          ...prev,
+          campaigns: updatedCampaigns,
+          campaign: updatedActive,
+        }
+      })
+    },
+    []
+  )
+
+  // 3e. Toggle Campaign Lead Collection
+  const toggleCampaignLeadCollection = useCallback(
+    (campaignId: string, shouldCollect?: boolean) => {
+      setState((prev) => {
+        const updatedCampaigns = prev.campaigns.map((c) => {
+          if (c.id !== campaignId) return c
+          const nextVal = shouldCollect !== undefined ? shouldCollect : !c.isCollectingLeads
+          const isOutreach = c.isOutreachActive ?? false
+          const nextStatus = nextVal || isOutreach ? ('running' as const) : ('paused' as const)
+          return {
+            ...c,
+            isCollectingLeads: nextVal,
+            status: nextStatus,
+            updatedAt: new Date().toISOString(),
+          }
+        })
+        const updatedActive =
+          prev.activeCampaignId === campaignId
+            ? updatedCampaigns.find((c) => c.id === campaignId) || prev.campaign
+            : prev.campaign
+
+        return {
+          ...prev,
+          campaigns: updatedCampaigns,
+          campaign: updatedActive,
+        }
+      })
+    },
+    []
+  )
+
+  // 3f. Toggle Campaign Outreach
+  const toggleCampaignOutreach = useCallback(
+    (campaignId: string, shouldOutreach?: boolean) => {
+      setState((prev) => {
+        const updatedCampaigns = prev.campaigns.map((c) => {
+          if (c.id !== campaignId) return c
+          const nextVal = shouldOutreach !== undefined ? shouldOutreach : !c.isOutreachActive
+          const isCollecting = c.isCollectingLeads ?? false
+          const nextStatus = nextVal || isCollecting ? ('running' as const) : ('paused' as const)
+          return {
+            ...c,
+            isOutreachActive: nextVal,
+            status: nextStatus,
+            updatedAt: new Date().toISOString(),
+          }
+        })
+        const updatedActive =
+          prev.activeCampaignId === campaignId
+            ? updatedCampaigns.find((c) => c.id === campaignId) || prev.campaign
             : prev.campaign
 
         return {
@@ -283,6 +442,35 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
         lastRunAt: new Date().toISOString(),
       },
     }))
+  }, [])
+
+  // 4b. Discover N new companies for the active campaign
+  const discoverCompaniesForCampaign = useCallback(async (count: number): Promise<number> => {
+    const safeCount = clampDiscoveryBatchCount(count)
+    await new Promise((resolve) => setTimeout(resolve, 450))
+
+    setState((prev) => {
+      const newlyDiscovered = generateDiscoveredCompanies({
+        campaign: prev.campaign,
+        existingCompanies: prev.companies,
+        count: safeCount,
+      })
+
+      return {
+        ...prev,
+        companies: [...newlyDiscovered, ...prev.companies],
+        campaign: {
+          ...prev.campaign,
+          updatedAt: new Date().toISOString(),
+        },
+        diagnostics: {
+          ...prev.diagnostics,
+          lastRunAt: new Date().toISOString(),
+        },
+      }
+    })
+
+    return safeCount
   }, [])
 
   // 5. Update Company Shortlist
@@ -490,7 +678,7 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
                   messages: [
                     ...c.messages,
                     {
-                      id: `msg-${Date.now()}`,
+                      id: createUniqueId('msg'),
                       sender: 'user' as const,
                       text: draft.content,
                       timestamp: 'Just now',
@@ -504,14 +692,14 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
           updatedConversations = [
             ...prev.conversations,
             {
-              id: `conv-${Date.now()}`,
+              id: createUniqueId('conv'),
               companyId: company.id,
               contactId: contact.id,
               channel: draft.channel,
               outcome: 'followup',
               messages: [
                 {
-                  id: `msg-${Date.now()}`,
+                  id: createUniqueId('msg'),
                   sender: 'user' as const,
                   text: draft.content,
                   timestamp: 'Just now',
@@ -562,7 +750,7 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
                 messages: [
                   ...c.messages,
                   {
-                    id: `msg-${Date.now()}`,
+                    id: createUniqueId('msg'),
                     sender: 'user',
                     text,
                     timestamp: 'Just now',
@@ -620,7 +808,7 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
         `Halo tim NexLeads, terima kasih informasinya. Terkait efisiensi lini produksi ${company?.name || 'pabrik kami'}, boleh dijadwalkan demo teknis online Kamis jam 14:00 WIB? Tolong kirimkan calendar invite-nya.`
 
       const newMsg = {
-        id: `msg-${Date.now()}`,
+        id: createUniqueId('msg'),
         sender: 'lead' as const,
         text: replyText,
         timestamp: 'Just now',
@@ -679,8 +867,13 @@ export const NexLeadsStoreProvider: React.FC<{ children: React.ReactNode }> = ({
     approveIcp,
     switchActiveCampaign,
     createCampaignDraft,
+    deleteCampaign,
+    updateCampaign,
     toggleCampaignRunning,
+    toggleCampaignLeadCollection,
+    toggleCampaignOutreach,
     runDemoDiscovery,
+    discoverCompaniesForCampaign,
     updateCompanyShortlist,
     selectCompany,
     discoverContactsForCompany,

@@ -53,6 +53,8 @@ export interface Campaign {
   icp: IcpConfig
   createdAt: string
   updatedAt: string
+  isCollectingLeads?: boolean
+  isOutreachActive?: boolean
 }
 
 export type VerificationStatus = 'verified' | 'unverified' | 'disputed' | 'unknown'

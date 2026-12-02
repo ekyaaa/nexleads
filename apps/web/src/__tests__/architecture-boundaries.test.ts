@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { leadDtoSchema } from '../features/leads/api/lead.contracts'
-import { mapLeadDtoToDomain } from '../features/leads/api/lead.mapper'
+import { productDtoSchema } from '../features/products/api/product.contracts'
+import { mapProductDtoToDomain } from '../features/products/api/product.mapper'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -131,46 +131,34 @@ describe('Automated Architectural Rule & Boundary Testing', () => {
   describe('Rule 4: Schema vs Model vs Mapper Separation (Runtime Boundary)', () => {
     it('catches corrupted external payloads and blocks them from reaching domain models', () => {
       const corruptedBackendPayload = {
-        id: 'corrupt-lead-99',
-        companyName: 'Faulty Corp',
-        // Missing companyColor
-        // Missing brandBadge
-        leadType: 'Corrupted data',
+        id: 'corrupt-product-99',
+        name: '   ',
       }
 
       // 1. Zod contract parser MUST reject the dirty payload
-      expect(() => leadDtoSchema.parse(corruptedBackendPayload)).toThrow()
+      expect(() => productDtoSchema.parse(corruptedBackendPayload)).toThrow()
     })
 
     it('sanitizes well-formed external DTOs into predictable domain models via mapper', () => {
       const rawApiPayload = {
-        id: 'lead-real-01',
-        companyName: 'Stripe',
-        companyColor: '#635BFF',
-        logoText: 'S',
-        brandBadge: {
-          priority: 'high',
-          label: 'High Priority',
-          score: '9/10',
-        },
-        leadType: 'Enterprise',
-        extractedDate: '15 Oct 2026',
-        title: 'Global Payment Gateway Expansion',
-        description: 'Fintech division automating regional merchant outreach.',
-        isResolved: undefined, // Notice undefined in raw external API
+        id: 'prod-real-01',
+        name: '  NexFlow Vibration Sensor  ',
+        description: '  Sensor pemantauan getaran mesin CNC.  ',
+        createdAt: '2026-10-15T08:00:00.000Z',
+        updatedAt: '2026-10-15T08:00:00.000Z',
       }
 
       // 1. Parse at boundary with Zod
-      const validatedDto = leadDtoSchema.parse(rawApiPayload)
-      expect(validatedDto.isResolved).toBe(false) // Default applied
+      const validatedDto = productDtoSchema.parse(rawApiPayload)
+      expect(validatedDto.name).toBe('NexFlow Vibration Sensor')
 
       // 2. Map DTO to pure domain model
-      const domainLead = mapLeadDtoToDomain(validatedDto)
+      const domainProduct = mapProductDtoToDomain(validatedDto)
 
       // 3. Verify domain model invariants
-      expect(domainLead.id).toBe('lead-real-01')
-      expect(domainLead.isResolved).toBe(false)
-      expect(domainLead.companyName).toBe('Stripe')
+      expect(domainProduct.id).toBe('prod-real-01')
+      expect(domainProduct.name).toBe('NexFlow Vibration Sensor')
+      expect(domainProduct.description).toBe('Sensor pemantauan getaran mesin CNC.')
     })
   })
 
@@ -204,13 +192,12 @@ describe('Automated Architectural Rule & Boundary Testing', () => {
       expect(content).toContain('export type { SkeletonProps }')
     })
 
-    it('verifies that LeadsView implements skeleton loading state for async data', () => {
-      const leadsViewPath = path.join(SRC_DIR, 'features', 'leads', 'ui', 'LeadsView.tsx')
-      const content = fs.readFileSync(leadsViewPath, 'utf-8')
+    it('verifies that data views implement skeleton loading state for async data', () => {
+      const productsViewPath = path.join(SRC_DIR, 'features', 'products', 'ui', 'ProductsView.tsx')
+      const settingsViewPath = path.join(SRC_DIR, 'features', 'settings', 'ui', 'SettingsView.tsx')
 
-      expect(content).toContain('LeadCardSkeleton')
-      expect(content).toContain('isLoading')
-      expect(content).toContain('Array.from({ length: 6 })')
+      expect(fs.readFileSync(productsViewPath, 'utf-8')).toContain('ProductsSkeleton')
+      expect(fs.readFileSync(settingsViewPath, 'utf-8')).toContain('SettingsSkeleton')
     })
   })
 
