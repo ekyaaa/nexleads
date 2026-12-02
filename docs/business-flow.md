@@ -62,7 +62,7 @@ Ringkasan tahapan utama pada alur di atas:
 
 ---
 
-## 3. Tools yang Digunakan Harvey (Versi Singkat)
+## 3. Tools yang Digunakan Harvey
 
 NexLeads mengadopsi alur kerja dari sistem **Harvey (Sellbird)** untuk memisahkan pekerjaan pencarian fakta secara terprogram dari proses penilaian dan penulisan oleh AI. Berikut ringkasan tools yang digunakan Harvey pada setiap tahap:
 
